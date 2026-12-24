@@ -197,7 +197,8 @@ async function runCase(driver, tc, state) {
         state.currentUrl = '';
         await open(tc.path);
         const el = await driver.findElement(By.css('input[type="email"]'));
-        await el.sendKeys(tc.value);
+        await el.clear();
+        await el.sendKeys(String(tc.value).replace(/[^\x20-\x7E]/g, ''));
         const alertCount = await driver.executeScript('return window.__xss_triggered ? 1 : 0;');
         if (alertCount !== 0) throw new Error('XSS payload executed in DOM');
         break;
@@ -320,6 +321,31 @@ async function main() {
   const { summary, jsonPath, htmlPath } = writeSuiteReport('selenium-web', results, config.REPORTS_DIR);
   console.log(`[Selenium] Summary:`, summary);
   console.log(`[Selenium] Reports: ${jsonPath} | ${htmlPath}`);
+
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const failed = results.filter((r) => r.status === 'failed');
+    const lines = [
+      '## Selenium Web E2E Summary',
+      '',
+      `| Total | Passed | Failed | Skipped |`,
+      `| :---: | :---: | :---: | :---: |`,
+      `| ${summary.total} | ${summary.passed} | ${summary.failed} | ${summary.skipped} |`,
+      '',
+    ];
+    if (failed.length > 0) {
+      lines.push('### Top Failure Samples', '```text');
+      const seen = new Set();
+      for (const f of failed) {
+        const key = `${f.module}: ${f.error}`;
+        if (!seen.has(key) && seen.size < 15) {
+          seen.add(key);
+          lines.push(`[${f.id}] ${f.module} | ${f.title} => ${f.error}`);
+        }
+      }
+      lines.push('```', '');
+    }
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'), 'utf8');
+  }
 
   if (summary.failed > 0 && process.env.STRICT_E2E === 'true') {
     process.exitCode = 1;

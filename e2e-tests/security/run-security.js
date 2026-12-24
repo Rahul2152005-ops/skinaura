@@ -1,9 +1,28 @@
 const fs = require('fs');
+const http = require('http');
+const https = require('https');
 const path = require('path');
 const { execSync } = require('child_process');
 const config = require('../config');
 const { buildSecurityTestCases } = require('./test-cases');
 const { writeSuiteReport } = require('../utils/reporter');
+
+function sendTrace(urlStr) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(urlStr);
+    const mod = u.protocol === 'https:' ? https : http;
+    const req = mod.request(
+      { hostname: u.hostname, port: u.port, path: u.pathname + u.search, method: 'TRACE', timeout: 5000 },
+      (res) => {
+        res.resume();
+        resolve({ status: res.statusCode });
+      }
+    );
+    req.on('error', reject);
+    req.on('timeout', () => { req.destroy(new Error('timeout')); });
+    req.end();
+  });
+}
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -47,6 +66,18 @@ async function runCase(tc, cache) {
         };
       }
       case 'api_probe': {
+        if (tc.method === 'TRACE') {
+          const res = await sendTrace(`${config.API_BASE_URL}${tc.endpoint}`);
+          const ok = tc.expectedStatuses.includes(res.status);
+          return {
+            id: tc.id,
+            module: tc.module,
+            title: tc.title,
+            status: ok ? 'passed' : 'failed',
+            durationMs: Date.now() - start,
+            error: ok ? undefined : `Expected ${tc.expectedStatuses.join('/')}, got ${res.status}`,
+          };
+        }
         const headers = { 'Content-Type': 'application/json' };
         if (tc.token !== undefined && tc.token !== null) {
           headers.Authorization = `Bearer ${tc.token}`;

@@ -1,13 +1,28 @@
+import os
 from pathlib import Path
 from datetime import timedelta
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = 'django-insecure-qb^le0b+e9u@x!9!*3ll)h5qxw!f1(9zn6zu_@i4e4dw2k+j81'
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'skinaura-dev-override-via-env-in-production',
+)
 
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG', 'false').lower() == 'true'
 
-ALLOWED_HOSTS = ["*", "192.168.29.212", "127.0.0.1", "localhost"]
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost,192.168.29.212').split(',')
+    if h.strip()
+]
+
+# Security flags (enabled when DJANGO_ENV=production)
+_IS_PROD = os.environ.get('DJANGO_ENV') == 'production'
+SECURE_SSL_REDIRECT = _IS_PROD
+SESSION_COOKIE_SECURE = _IS_PROD
+CSRF_COOKIE_SECURE = _IS_PROD
+SECURE_HSTS_SECONDS = 31536000 if _IS_PROD else 0
 
 
 # ========================
@@ -84,11 +99,11 @@ WSGI_APPLICATION = 'skinaura.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'skinaura',
-        'USER': 'root',
-        'PASSWORD': 'root',
-        'HOST': 'localhost',
-        'PORT': '3306',
+        'NAME': os.environ.get('DB_NAME', 'skinaura'),
+        'USER': os.environ.get('DB_USER', 'root'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', 'root'),
+        'HOST': os.environ.get('DB_HOST', 'localhost'),
+        'PORT': os.environ.get('DB_PORT', '3306'),
     }
 }
 
