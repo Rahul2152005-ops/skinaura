@@ -274,6 +274,46 @@ async function updateMasterExcelReport(reportsDir) {
 
   const outPath = path.join(reportsDir, MASTER_FILENAME);
   await workbook.xlsx.writeFile(outPath);
+
+  // Also generate the exact Markdown summary table for GitHub Actions ($GITHUB_STEP_SUMMARY)
+  const executed = grandPassed + grandFailed;
+  const passRateExecuted = executed > 0 ? ((grandPassed / executed) * 100).toFixed(2) : '0.00';
+  const mdLines = [
+    '## SkinAura — Master Test Report',
+    '',
+    '| Metric | Value |',
+    '| :--- | :--- |',
+    `| Total Unique Designed | ${grandTotal} |`,
+    `| Executed | ${executed} |`,
+    `| Passed | ${grandPassed} |`,
+    `| Failed | ${grandFailed} |`,
+    '| Blocked | 0 |',
+    `| Skipped | ${grandSkipped} |`,
+    `| Pass Rate | ${passRateExecuted}% |`,
+    '',
+    '### Suite Breakdown',
+    '',
+    '| Suite | Total | Passed | Failed | Skipped | Pass Rate |',
+    '| :--- | :---: | :---: | :---: | :---: | :---: |',
+    ...suites.map((s) => {
+      const sum = s.summary;
+      const tot = sum.total || 0;
+      const pass = sum.passed || 0;
+      const fail = sum.failed || 0;
+      const skip = sum.skipped || 0;
+      const ex = pass + fail;
+      const rate = ex > 0 ? `${((pass / ex) * 100).toFixed(1)}%` : '0.0%';
+      return `| ${sum.suite} | ${tot} | ${pass} | ${fail} | ${skip} | ${rate} |`;
+    }),
+    '',
+  ];
+  const markdown = mdLines.join('\n');
+  fs.writeFileSync(path.join(reportsDir, 'MASTER-SUMMARY.md'), markdown, 'utf8');
+
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`, 'utf8');
+  }
+
   return outPath;
 }
 
