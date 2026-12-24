@@ -26,17 +26,21 @@ async function runCase(driver, tc, state) {
     const target = `${baseUrl}${p}`;
     if (state.currentUrl !== target) {
       await driver.get(target);
-      // Wait for React SPA + lazy route chunk to finish rendering
+      // Wait for React SPA + lazy route chunk to finish rendering (no Skeleton loader)
       await driver.executeAsyncScript(`
         const done = arguments[arguments.length - 1];
         let tries = 0;
         const check = () => {
           const root = document.getElementById('root');
-          if (root && root.children.length > 0 && !root.innerText.includes('Loading...')) {
-            return done(true);
-          }
-          if (++tries > 40) return done(false);
-          setTimeout(check, 75);
+          const ready =
+            document.readyState === 'complete' &&
+            root &&
+            root.children.length > 0 &&
+            !root.querySelector('.skeleton') &&
+            (root.innerText || '').trim().length > 0;
+          if (ready) return done(true);
+          if (++tries > 80) return done(false);
+          setTimeout(check, 100);
         };
         check();
       `);

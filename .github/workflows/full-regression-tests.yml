@@ -72,7 +72,8 @@ jobs:
         working-directory: web-app
         run: |
           npm install
-          nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
+          npm run build
+          nohup npm run preview -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173 > /dev/null && break; sleep 1; done
       - name: Run 400 Selenium Web Tests
         working-directory: e2e-tests
@@ -211,7 +212,8 @@ jobs:
         working-directory: web-app
         run: |
           npm install
-          nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
+          npm run build
+          nohup npm run preview -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173 > /dev/null && break; sleep 1; done
       - name: Run 400 Security & Vulnerability Tests
         working-directory: e2e-tests
@@ -270,7 +272,8 @@ jobs:
         working-directory: web-app
         run: |
           npm install
-          nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
+          npm run build
+          nohup npm run preview -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173 > /dev/null && break; sleep 1; done
       - name: Run 400 Load & SLA Tests (autocannon)
         working-directory: e2e-tests
@@ -329,7 +332,8 @@ jobs:
         working-directory: web-app
         run: |
           npm install
-          nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
+          npm run build
+          nohup npm run preview -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173 > /dev/null && break; sleep 1; done
       - name: Run Regression & API Contract Tests
         working-directory: e2e-tests
