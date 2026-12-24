@@ -1,0 +1,26 @@
+# Python / Django
+venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+backend/media/
+backend/python
+
+# Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+
+# Node / React / Vite
+node_modules/
+dist/
+.env
+*.local
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,49 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="400dp"
+    android:viewportWidth="200"
+    android:viewportHeight="400">
+  
+  <!-- Head -->
+  <path
+      android:pathData="M100,20 A40,40 0 1,0 100,100 A40,40 0 1,0 100,20"
+      android:strokeColor="#B0B0B0"
+      android:strokeWidth="1"
+      android:fillColor="#F5F5F5"/>
+
+  <!-- Body/Torso -->
+  <path
+      android:pathData="M70,100 L130,100 Q150,150 140,220 L60,220 Q50,150 70,100"
+      android:strokeColor="#B0B0B0"
+      android:strokeWidth="1"
+      android:fillColor="#F5F5F5"/>
+
+  <!-- Left Arm -->
+  <path
+      android:pathData="M65,110 Q40,150 40,190 Q40,220 50,220 L60,200 Q55,160 65,110"
+      android:strokeColor="#B0B0B0"
+      android:strokeWidth="1"
+      android:fillColor="#F5F5F5"/>
+
+  <!-- Right Arm -->
+  <path
+      android:pathData="M135,110 Q160,150 160,190 Q160,220 150,220 L140,200 Q145,160 135,110"
+      android:strokeColor="#B0B0B0"
+      android:strokeWidth="1"
+      android:fillColor="#F5F5F5"/>
+
+  <!-- Left Leg -->
+  <path
+      android:pathData="M70,220 L95,220 L95,300 Q95,360 85,380 Q75,360 70,300 L70,220"
+      android:strokeColor="#B0B0B0"
+      android:strokeWidth="1"
+      android:fillColor="#F5F5F5"/>
+
+  <!-- Right Leg -->
+  <path
+      android:pathData="M130,220 L105,220 L105,300 Q105,360 115,380 Q125,360 130,300 L130,220"
+      android:strokeColor="#B0B0B0"
+      android:strokeWidth="1"
+      android:fillColor="#F5F5F5"/>
+      
+</vector>
