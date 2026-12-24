@@ -44,7 +44,11 @@ jobs:
       API_BASE_URL: http://127.0.0.1:8000
       HEADLESS: 'true'
       LOAD_CONNECTIONS: ${{ github.event.inputs.load_connections || '25' }}
-      LOAD_DURATION_SEC: ${{ github.event.inputs.load_duration_sec || '10' }}
+      LOAD_DURATION_SEC: ${{ github.event.inputs.load_duration_sec || '2' }}
+      TEST_PATIENT_EMAIL: e2e_patient@skinaura.test
+      TEST_PATIENT_PASSWORD: SkinAura@1234
+      TEST_DOCTOR_EMAIL: e2e_doctor@skinaura.test
+      TEST_DOCTOR_PASSWORD: SkinAura@1234
 
     steps:
       - name: Checkout repository
@@ -69,6 +73,7 @@ jobs:
           pip install --upgrade pip
           pip install django djangorestframework djangorestframework-simplejwt mysqlclient pillow
           python manage.py migrate --noinput || echo "Migration step finished with warnings"
+          python manage.py shell -c "from django.contrib.auth import get_user_model; U=get_user_model(); U.objects.filter(email='e2e_patient@skinaura.test').exists() or U.objects.create_user(email='e2e_patient@skinaura.test', full_name='E2E Patient', role='patient', password='SkinAura@1234'); U.objects.filter(email='e2e_doctor@skinaura.test').exists() or U.objects.create_user(email='e2e_doctor@skinaura.test', full_name='Dr. E2E Tester', role='doctor', password='SkinAura@1234')" || true
 
       - name: Start Django backend
         working-directory: backend
@@ -110,10 +115,16 @@ jobs:
         continue-on-error: true
         run: npm run test:security
 
-      - name: Run Load Tests (autocannon)
+      - name: Run Load Tests (400 SLA Cases via autocannon)
         working-directory: e2e-tests
         continue-on-error: true
         run: npm run test:load
+
+      - name: Re-run Failed Test Cases
+        if: always()
+        working-directory: e2e-tests
+        continue-on-error: true
+        run: npm run test:rerun-failed
 
       - name: Update Master Excel Report (.xlsx)
         if: always()

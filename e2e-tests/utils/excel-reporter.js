@@ -19,13 +19,13 @@ function styleHeaderRow(row, fillColor = 'FF6200EA') {
 
 function styleStatusCell(cell, status) {
   const s = String(status || '').toLowerCase();
-  if (s === 'passed') {
+  if (s === 'passed' || s === 'pass') {
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F5E9' } };
     cell.font = { bold: true, color: { argb: 'FF2E7D32' } };
-  } else if (s === 'failed') {
+  } else if (s === 'failed' || s === 'fail') {
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF2F2' } };
     cell.font = { bold: true, color: { argb: 'FFB91C1C' } };
-  } else if (s === 'skipped') {
+  } else if (s === 'skipped' || s === 'partial') {
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
     cell.font = { bold: true, color: { argb: 'FF92400E' } };
   }
@@ -50,7 +50,7 @@ async function updateMasterExcelReport(reportsDir) {
         suites.push(parsed);
       }
     } catch {
-      // Skip malformed JSON report files
+      // Skip malformed JSON
     }
   }
 
@@ -138,28 +138,73 @@ async function updateMasterExcelReport(reportsDir) {
   totalRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3E5F5' } };
 
   summarySheet.columns = [
-    { width: 28 },
-    { width: 14 },
-    { width: 12 },
-    { width: 12 },
-    { width: 12 },
-    { width: 15 },
-    { width: 14 },
-    { width: 26 },
+    { width: 28 }, { width: 14 }, { width: 12 }, { width: 12 },
+    { width: 12 }, { width: 15 }, { width: 14 }, { width: 26 },
   ];
 
-  // 2. Combined All Results Sheet
+  // 2. Flow Table Sheet (grouped by Suite -> Module)
+  const flowSheet = workbook.addWorksheet('Flow Table', {
+    views: [{ state: 'frozen', ySplit: 1 }],
+  });
+  const flowHeader = flowSheet.addRow([
+    'Flow ID',
+    'Platform / Suite',
+    'Module / Flow Name',
+    'Total Cases',
+    'Passed',
+    'Failed',
+    'Skipped',
+    'Pass Rate (%)',
+    'Overall Status',
+  ]);
+  styleHeaderRow(flowHeader, 'FF06B6D4');
+
+  let flowSeq = 1;
+  for (const s of suites) {
+    const groups = new Map();
+    for (const r of s.results) {
+      const key = r.module || 'General';
+      if (!groups.has(key)) {
+        groups.set(key, { total: 0, passed: 0, failed: 0, skipped: 0 });
+      }
+      const g = groups.get(key);
+      g.total++;
+      if (r.status === 'passed') g.passed++;
+      else if (r.status === 'failed') g.failed++;
+      else g.skipped++;
+    }
+
+    for (const [modName, g] of groups.entries()) {
+      const rate = g.total > 0 ? Number(((g.passed / g.total) * 100).toFixed(1)) : 0;
+      const overall =
+        g.failed > 0 ? 'FAILED' : g.skipped === g.total ? 'SKIPPED' : g.skipped > 0 ? 'PARTIAL' : 'PASSED';
+      const row = flowSheet.addRow([
+        `FLOW-${String(flowSeq++).padStart(3, '0')}`,
+        s.summary.suite,
+        modName,
+        g.total,
+        g.passed,
+        g.failed,
+        g.skipped,
+        rate,
+        overall,
+      ]);
+      styleStatusCell(row.getCell(9), overall);
+    }
+  }
+
+  flowSheet.autoFilter = 'A1:I1';
+  flowSheet.columns = [
+    { width: 12 }, { width: 24 }, { width: 32 }, { width: 12 },
+    { width: 10 }, { width: 10 }, { width: 10 }, { width: 14 }, { width: 15 },
+  ];
+
+  // 3. Combined All Results Sheet
   const allSheet = workbook.addWorksheet('All Results', {
     views: [{ state: 'frozen', ySplit: 1 }],
   });
   const allHeader = allSheet.addRow([
-    'Suite',
-    'ID',
-    'Module',
-    'Test Case',
-    'Status',
-    'Duration (ms)',
-    'Details / Error',
+    'Suite', 'ID', 'Module', 'Test Case', 'Status', 'Duration (ms)', 'Details / Error',
   ]);
   styleHeaderRow(allHeader, 'FF1A1A2E');
 
@@ -181,17 +226,12 @@ async function updateMasterExcelReport(reportsDir) {
 
   allSheet.autoFilter = 'A1:G1';
   allSheet.columns = [
-    { width: 24 },
-    { width: 12 },
-    { width: 22 },
-    { width: 52 },
-    { width: 12 },
-    { width: 14 },
-    { width: 56 },
+    { width: 24 }, { width: 12 }, { width: 24 }, { width: 54 },
+    { width: 12 }, { width: 14 }, { width: 56 },
   ];
 
-  // 3. Individual Suite Tabs
-  const usedNames = new Set(['Summary', 'All Results']);
+  // 4. Individual Suite Tabs
+  const usedNames = new Set(['Summary', 'Flow Table', 'All Results']);
   for (const s of suites) {
     let tabName = safeSheetName(s.summary.suite);
     if (usedNames.has(tabName)) {
@@ -226,12 +266,8 @@ async function updateMasterExcelReport(reportsDir) {
 
     ws.autoFilter = 'A1:F1';
     ws.columns = [
-      { width: 12 },
-      { width: 22 },
-      { width: 52 },
-      { width: 12 },
-      { width: 14 },
-      { width: 56 },
+      { width: 12 }, { width: 24 }, { width: 54 },
+      { width: 12 }, { width: 14 }, { width: 56 },
     ];
   }
 
