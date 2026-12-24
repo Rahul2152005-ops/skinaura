@@ -197,10 +197,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq default-libmysqlclient-dev build-essential pkg-config
-          pip install -q "django>=5.2,<5.3" djangorestframework djangorestframework-simplejwt mysqlclient pillow
+          pip install -q "django>=5.2,<5.3" djangorestframework djangorestframework-simplejwt mysqlclient pillow gunicorn
           sed -i "s/'HOST': 'localhost'/'HOST': '127.0.0.1'/" skinaura/settings.py
           python manage.py migrate --noinput
-          nohup python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/django.log 2>&1 &
+          nohup gunicorn skinaura.wsgi:application --bind 127.0.0.1:8000 --workers 4 > /tmp/django.log 2>&1 &
           for i in $(seq 1 30); do
             code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8000/api/token/ || echo "000")
             if echo "$code" | grep -qE "^(400|401|405)$"; then echo "Django ready (HTTP $code)"; break; fi
@@ -257,10 +257,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq default-libmysqlclient-dev build-essential pkg-config
-          pip install -q "django>=5.2,<5.3" djangorestframework djangorestframework-simplejwt mysqlclient pillow
+          pip install -q "django>=5.2,<5.3" djangorestframework djangorestframework-simplejwt mysqlclient pillow gunicorn
           sed -i "s/'HOST': 'localhost'/'HOST': '127.0.0.1'/" skinaura/settings.py
           python manage.py migrate --noinput
-          nohup python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/django.log 2>&1 &
+          nohup gunicorn skinaura.wsgi:application --bind 127.0.0.1:8000 --workers 4 > /tmp/django.log 2>&1 &
           for i in $(seq 1 30); do
             code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8000/api/token/ || echo "000")
             if echo "$code" | grep -qE "^(400|401|405)$"; then echo "Django ready (HTTP $code)"; break; fi
@@ -317,10 +317,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq default-libmysqlclient-dev build-essential pkg-config
-          pip install -q "django>=5.2,<5.3" djangorestframework djangorestframework-simplejwt mysqlclient pillow
+          pip install -q "django>=5.2,<5.3" djangorestframework djangorestframework-simplejwt mysqlclient pillow gunicorn
           sed -i "s/'HOST': 'localhost'/'HOST': '127.0.0.1'/" skinaura/settings.py
           python manage.py migrate --noinput
-          nohup python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/django.log 2>&1 &
+          nohup gunicorn skinaura.wsgi:application --bind 127.0.0.1:8000 --workers 4 > /tmp/django.log 2>&1 &
           for i in $(seq 1 30); do
             code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8000/api/token/ || echo "000")
             if echo "$code" | grep -qE "^(400|401|405)$"; then echo "Django ready (HTTP $code)"; break; fi
