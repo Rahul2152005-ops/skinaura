@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 20
     services:
       mysql:
-        image: mysql:8.0
+        image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: skinaura
@@ -55,7 +55,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq default-libmysqlclient-dev build-essential pkg-config
-          pip install -q django djangorestframework djangorestframework-simplejwt mysqlclient pillow
+          pip install -q "django>=5.2,<5.3" djangorestframework djangorestframework-simplejwt mysqlclient pillow
           sed -i "s/'HOST': 'localhost'/'HOST': '127.0.0.1'/" skinaura/settings.py
           python manage.py migrate --noinput
           python manage.py shell -c "from django.contrib.auth import get_user_model; U=get_user_model(); U.objects.filter(email='e2e_patient@skinaura.test').exists() or U.objects.create_user(email='e2e_patient@skinaura.test', full_name='E2E Patient', role='patient', password='SkinAura@1234'); U.objects.filter(email='e2e_doctor@skinaura.test').exists() or U.objects.create_user(email='e2e_doctor@skinaura.test', full_name='Dr. E2E Tester', role='doctor', password='SkinAura@1234')"
@@ -134,7 +134,7 @@ jobs:
     timeout-minutes: 15
     services:
       mysql:
-        image: mysql:8.0
+        image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: skinaura
@@ -156,7 +156,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq default-libmysqlclient-dev build-essential pkg-config
-          pip install -q django djangorestframework djangorestframework-simplejwt mysqlclient pillow
+          pip install -q "django>=5.2,<5.3" djangorestframework djangorestframework-simplejwt mysqlclient pillow
           sed -i "s/'HOST': 'localhost'/'HOST': '127.0.0.1'/" skinaura/settings.py
           python manage.py migrate --noinput
           nohup python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/django.log 2>&1 &
@@ -193,7 +193,7 @@ jobs:
     timeout-minutes: 15
     services:
       mysql:
-        image: mysql:8.0
+        image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: skinaura
@@ -215,7 +215,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq default-libmysqlclient-dev build-essential pkg-config
-          pip install -q django djangorestframework djangorestframework-simplejwt mysqlclient pillow
+          pip install -q "django>=5.2,<5.3" djangorestframework djangorestframework-simplejwt mysqlclient pillow
           sed -i "s/'HOST': 'localhost'/'HOST': '127.0.0.1'/" skinaura/settings.py
           python manage.py migrate --noinput
           nohup python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/django.log 2>&1 &
@@ -252,7 +252,7 @@ jobs:
     timeout-minutes: 15
     services:
       mysql:
-        image: mysql:8.0
+        image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: skinaura
@@ -274,7 +274,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq default-libmysqlclient-dev build-essential pkg-config
-          pip install -q django djangorestframework djangorestframework-simplejwt mysqlclient pillow
+          pip install -q "django>=5.2,<5.3" djangorestframework djangorestframework-simplejwt mysqlclient pillow
           sed -i "s/'HOST': 'localhost'/'HOST': '127.0.0.1'/" skinaura/settings.py
           python manage.py migrate --noinput
           nohup python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/django.log 2>&1 &
