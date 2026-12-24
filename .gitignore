@@ -20,6 +20,7 @@ node_modules/
 dist/
 .env
 *.local
+e2e-tests/reports/
 
 # OS
 .DS_Store
