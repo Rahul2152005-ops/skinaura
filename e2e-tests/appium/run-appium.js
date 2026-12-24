@@ -163,6 +163,13 @@ async function main() {
         notes: `Appium session error: ${err.message}`,
       });
     }
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      fs.appendFileSync(
+        process.env.GITHUB_STEP_SUMMARY,
+        `\n### Appium Session Error\n\`\`\`text\n${err.message}\n\`\`\`\n`,
+        'utf8'
+      );
+    }
     if (process.env.REQUIRE_APPIUM === 'true') {
       process.exitCode = 1;
     }

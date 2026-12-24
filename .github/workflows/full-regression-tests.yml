@@ -107,6 +107,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
       - name: Build Android Debug APK
         working-directory: android
         continue-on-error: true
@@ -115,6 +117,12 @@ jobs:
           if ! ./gradlew assembleDebug --no-daemon > /tmp/gradle.log 2>&1; then
             echo "=== GRADLE BUILD FAILED ==="
             tail -n 80 /tmp/gradle.log
+            {
+              echo "### Android Gradle Build Failed"
+              echo '```text'
+              tail -n 40 /tmp/gradle.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           ls -la app/build/outputs/apk/debug/ || true
