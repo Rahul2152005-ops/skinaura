@@ -160,7 +160,7 @@ async function main() {
         title: tc.title,
         status: 'skipped',
         durationMs: 0,
-        notes: 'Appium server / Android emulator unavailable',
+        notes: `Appium session error: ${err.message}`,
       });
     }
     if (process.env.REQUIRE_APPIUM === 'true') {
