@@ -10,6 +10,9 @@ public class User {
     @SerializedName("username")
     private String username;
 
+    @SerializedName("email")
+    private String email;
+
     @SerializedName("full_name")
     private String fullName;
 
