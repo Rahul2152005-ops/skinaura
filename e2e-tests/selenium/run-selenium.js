@@ -23,10 +23,24 @@ async function runCase(driver, tc, state) {
   const start = Date.now();
   const baseUrl = config.WEB_BASE_URL;
   const open = async (p = '/') => {
-    if (state.currentUrl !== `${baseUrl}${p}`) {
-      await driver.get(`${baseUrl}${p}`);
-      await driver.sleep(120);
-      state.currentUrl = `${baseUrl}${p}`;
+    const target = `${baseUrl}${p}`;
+    if (state.currentUrl !== target) {
+      await driver.get(target);
+      // Wait for React SPA + lazy route chunk to finish rendering
+      await driver.executeAsyncScript(`
+        const done = arguments[arguments.length - 1];
+        let tries = 0;
+        const check = () => {
+          const root = document.getElementById('root');
+          if (root && root.children.length > 0 && !root.innerText.includes('Loading...')) {
+            return done(true);
+          }
+          if (++tries > 40) return done(false);
+          setTimeout(check, 75);
+        };
+        check();
+      `);
+      state.currentUrl = await driver.getCurrentUrl();
     }
   };
 
@@ -126,11 +140,11 @@ async function runCase(driver, tc, state) {
         const emailEl = await driver.findElement(By.css('input[type="email"]'));
         const passEl = await driver.findElement(By.css('input[type="password"]'));
         await emailEl.clear();
-        await emailEl.sendKeys(tc.email);
+        await emailEl.sendKeys(tc.email.replace(/[^\x20-\x7E]/g, ''));
         await passEl.clear();
-        await passEl.sendKeys(tc.password);
+        await passEl.sendKeys(tc.password.replace(/[^\x20-\x7E]/g, ''));
         await driver.findElement(By.css('button[type="submit"]')).click();
-        await driver.sleep(200);
+        await driver.sleep(250);
         const url = await driver.getCurrentUrl();
         if (!url.includes('/login')) throw new Error(`Unexpectedly left /login with invalid creds: ${url}`);
         break;
