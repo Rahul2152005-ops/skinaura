@@ -138,6 +138,8 @@ async function main() {
         'appium:appPackage': config.ANDROID_APP_PACKAGE,
         'appium:appActivity': config.ANDROID_APP_ACTIVITY,
         'appium:autoGrantPermissions': true,
+        'appium:ignoreHiddenApiPolicyError': true,
+        'appium:skipDeviceInitialization': false,
         'appium:adbExecTimeout': 60000,
         'appium:uiautomator2ServerInstallTimeout': 60000,
         'appium:newCommandTimeout': 120,
