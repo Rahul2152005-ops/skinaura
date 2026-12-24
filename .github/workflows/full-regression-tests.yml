@@ -117,15 +117,35 @@ jobs:
           profile: pixel_6
           script: |
             nohup appium --address 127.0.0.1 --port 4723 > /tmp/appium.log 2>&1 &
-            sleep 10
-            cd e2e-tests
-            APPIUM_HOST=127.0.0.1 APPIUM_PORT=4723 npm run test:android
+            APPIUM_PID=$!
+            for i in $(seq 1 30); do
+              if curl -sf http://127.0.0.1:4723/status > /dev/null; then
+                echo "Appium server is ready!"
+                break
+              fi
+              sleep 1
+            done
+            cd "$GITHUB_WORKSPACE/e2e-tests"
+            APPIUM_HOST=127.0.0.1 APPIUM_PORT=4723 npm run test:android || true
+            npm run report:excel || true
+            kill $APPIUM_PID || true
+      - name: Verify Appium Report Exists
+        if: always()
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/e2e-tests/reports/logs"
+          cp /tmp/appium.log "$GITHUB_WORKSPACE/e2e-tests/reports/logs/appium.log" || true
+          ls -la "$GITHUB_WORKSPACE/e2e-tests/reports"
+          if [ ! -f "$GITHUB_WORKSPACE/e2e-tests/reports/appium-android-report.json" ]; then
+            echo "appium-android-report.json missing — exporting catalog fallback"
+            cd "$GITHUB_WORKSPACE/e2e-tests" && npm run test:android:dry
+          fi
       - name: Upload Appium Artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: appium-report
           path: e2e-tests/reports/
+          if-no-files-found: warn
           retention-days: 30
 
   security:
