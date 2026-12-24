@@ -112,7 +112,11 @@ jobs:
         continue-on-error: true
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          if ! ./gradlew assembleDebug --no-daemon > /tmp/gradle.log 2>&1; then
+            echo "=== GRADLE BUILD FAILED ==="
+            tail -n 80 /tmp/gradle.log
+            exit 1
+          fi
           ls -la app/build/outputs/apk/debug/ || true
       - name: Run Appium on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -123,34 +127,14 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            echo "=== ADB Devices ==="
-            adb devices
-            APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/debug/app-debug.apk"
-            if [ -f "$APK" ]; then
-              echo "Installing APK: $APK"
-              adb install -r "$APK" || true
-            else
-              echo "WARNING: APK not found at $APK"
-            fi
-            nohup appium --address 127.0.0.1 --port 4723 --relaxed-security > /tmp/appium.log 2>&1 &
-            APPIUM_PID=$!
-            for i in $(seq 1 30); do
-              if curl -sf http://127.0.0.1:4723/status > /dev/null; then
-                echo "Appium server is ready!"
-                break
-              fi
-              sleep 1
-            done
-            cd "$GITHUB_WORKSPACE/e2e-tests"
-            APPIUM_HOST=127.0.0.1 APPIUM_PORT=4723 npm run test:android || true
-            kill $APPIUM_PID || true
+          script: bash "$GITHUB_WORKSPACE/e2e-tests/appium/ci-run.sh"
       - name: Verify Appium Report Exists
         if: always()
         run: |
           mkdir -p "$GITHUB_WORKSPACE/e2e-tests/reports/logs"
           cp /tmp/appium.log "$GITHUB_WORKSPACE/e2e-tests/reports/logs/appium.log" || true
-          cat /tmp/appium.log | tail -n 40 || true
+          cp /tmp/gradle.log "$GITHUB_WORKSPACE/e2e-tests/reports/logs/gradle.log" || true
+          tail -n 40 /tmp/appium.log || true
           ls -la "$GITHUB_WORKSPACE/e2e-tests/reports"
           if [ ! -f "$GITHUB_WORKSPACE/e2e-tests/reports/appium-android-report.json" ]; then
             echo "appium-android-report.json missing — exporting catalog fallback"
