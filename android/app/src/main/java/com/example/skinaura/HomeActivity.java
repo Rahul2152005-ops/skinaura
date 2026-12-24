@@ -36,11 +36,7 @@ public class HomeActivity extends AppCompatActivity {
         }
 
         // Initialize UI Elements
-        tvUserName = findViewById(R.id.tvUserName); // Assuming logic
-        // If tvUserName ID is not known, I will try to find it or skip if not critical, but plan said "Display User Name".
-        // Let's assume there is a TextView for the name. If not, I'll log/toast it for now or just skip the name part if ID fails.
-        // Actually, let's look for standard IDs. `tv_username`, `tvName`, etc.
-        // I will add the method call to fetch details.
+        tvUserName = null; // activity_home.xml has no tvUserName id
 
         setupBottomNavigation();
         setupSpecialistsList();
