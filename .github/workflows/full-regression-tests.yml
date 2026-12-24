@@ -146,6 +146,18 @@ jobs:
             echo "appium-android-report.json missing — exporting catalog fallback"
             cd "$GITHUB_WORKSPACE/e2e-tests" && npm run test:android:dry
           fi
+          node -e '
+            const fs = require("fs");
+            const p = process.env.GITHUB_WORKSPACE + "/e2e-tests/reports/appium-android-report.json";
+            const file = fs.existsSync(p) ? p : process.env.GITHUB_WORKSPACE + "/e2e-tests/reports/appium-android-catalog-report.json";
+            if (fs.existsSync(file)) {
+              const s = JSON.parse(fs.readFileSync(file, "utf8")).summary;
+              const ex = s.passed + s.failed;
+              const rate = ex > 0 ? ((s.passed / ex) * 100).toFixed(1) : "0.0";
+              const md = `## Appium Android E2E Results\n\n| Suite | Total | Passed | Failed | Skipped | Pass Rate |\n| :--- | :---: | :---: | :---: | :---: | :---: |\n| ${s.suite} | ${s.total} | ${s.passed} | ${s.failed} | ${s.skipped} | ${rate}% |\n`;
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
+            }
+          '
       - name: Upload Appium Artifact
         if: always()
         uses: actions/upload-artifact@v4
