@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  WEB_BASE_URL: http://localhost:5173
+  WEB_BASE_URL: http://127.0.0.1:5173
   API_BASE_URL: http://127.0.0.1:8000
   HEADLESS: 'true'
   LOAD_DURATION_SEC: ${{ github.event.inputs.load_duration_sec || '2' }}
@@ -50,20 +50,29 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - uses: browser-actions/setup-chrome@v1
-      - name: Start Django + MySQL
+      - name: Start Django + MySQL (TCP 127.0.0.1:3306)
         working-directory: backend
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq default-libmysqlclient-dev build-essential pkg-config
           pip install -q django djangorestframework djangorestframework-simplejwt mysqlclient pillow
-          python manage.py migrate --noinput || true
-          python manage.py shell -c "from django.contrib.auth import get_user_model; U=get_user_model(); U.objects.filter(email='e2e_patient@skinaura.test').exists() or U.objects.create_user(email='e2e_patient@skinaura.test', full_name='E2E Patient', role='patient', password='SkinAura@1234'); U.objects.filter(email='e2e_doctor@skinaura.test').exists() or U.objects.create_user(email='e2e_doctor@skinaura.test', full_name='Dr. E2E Tester', role='doctor', password='SkinAura@1234')" || true
-          nohup python manage.py runserver 0.0.0.0:8000 > /tmp/django.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/api/token/ -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -w "%{http_code}" | grep -qE "400|401|405" && break; sleep 1; done
+          sed -i "s/'HOST': 'localhost'/'HOST': '127.0.0.1'/" skinaura/settings.py
+          python manage.py migrate --noinput
+          python manage.py shell -c "from django.contrib.auth import get_user_model; U=get_user_model(); U.objects.filter(email='e2e_patient@skinaura.test').exists() or U.objects.create_user(email='e2e_patient@skinaura.test', full_name='E2E Patient', role='patient', password='SkinAura@1234'); U.objects.filter(email='e2e_doctor@skinaura.test').exists() or U.objects.create_user(email='e2e_doctor@skinaura.test', full_name='Dr. E2E Tester', role='doctor', password='SkinAura@1234')"
+          nohup python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/django.log 2>&1 &
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8000/api/token/ || echo "000")
+            if echo "$code" | grep -qE "^(400|401|405)$"; then echo "Django ready (HTTP $code)"; break; fi
+            sleep 1
+          done
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8000/api/token/ || echo "000")
+          if ! echo "$code" | grep -qE "^(400|401|405)$"; then cat /tmp/django.log; exit 1; fi
       - name: Start React Vite App
         working-directory: web-app
         run: |
           npm install
           nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:5173 > /dev/null && break; sleep 1; done
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173 > /dev/null && break; sleep 1; done
       - name: Run 400 Selenium Web Tests
         working-directory: e2e-tests
         continue-on-error: true
@@ -99,9 +108,6 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-      - name: Export 400-case Appium Catalog
-        working-directory: e2e-tests
-        run: npm run test:android:dry
       - name: Run Appium on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
@@ -111,7 +117,7 @@ jobs:
           profile: pixel_6
           script: |
             nohup appium --address 127.0.0.1 --port 4723 > /tmp/appium.log 2>&1 &
-            sleep 8
+            sleep 10
             cd e2e-tests
             APPIUM_HOST=127.0.0.1 APPIUM_PORT=4723 npm run test:android
       - name: Upload Appium Artifact
@@ -145,19 +151,28 @@ jobs:
         with: { python-version: '3.12' }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - name: Start Django + MySQL
+      - name: Start Django + MySQL (TCP 127.0.0.1:3306)
         working-directory: backend
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq default-libmysqlclient-dev build-essential pkg-config
           pip install -q django djangorestframework djangorestframework-simplejwt mysqlclient pillow
-          python manage.py migrate --noinput || true
-          nohup python manage.py runserver 0.0.0.0:8000 > /tmp/django.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/api/token/ -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -w "%{http_code}" | grep -qE "400|401|405" && break; sleep 1; done
+          sed -i "s/'HOST': 'localhost'/'HOST': '127.0.0.1'/" skinaura/settings.py
+          python manage.py migrate --noinput
+          nohup python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/django.log 2>&1 &
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8000/api/token/ || echo "000")
+            if echo "$code" | grep -qE "^(400|401|405)$"; then echo "Django ready (HTTP $code)"; break; fi
+            sleep 1
+          done
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8000/api/token/ || echo "000")
+          if ! echo "$code" | grep -qE "^(400|401|405)$"; then cat /tmp/django.log; exit 1; fi
       - name: Start React Vite App
         working-directory: web-app
         run: |
           npm install
           nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:5173 > /dev/null && break; sleep 1; done
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173 > /dev/null && break; sleep 1; done
       - name: Run 400 Security & Vulnerability Tests
         working-directory: e2e-tests
         continue-on-error: true
@@ -195,19 +210,28 @@ jobs:
         with: { python-version: '3.12' }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - name: Start Django + MySQL
+      - name: Start Django + MySQL (TCP 127.0.0.1:3306)
         working-directory: backend
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq default-libmysqlclient-dev build-essential pkg-config
           pip install -q django djangorestframework djangorestframework-simplejwt mysqlclient pillow
-          python manage.py migrate --noinput || true
-          nohup python manage.py runserver 0.0.0.0:8000 > /tmp/django.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/api/token/ -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -w "%{http_code}" | grep -qE "400|401|405" && break; sleep 1; done
+          sed -i "s/'HOST': 'localhost'/'HOST': '127.0.0.1'/" skinaura/settings.py
+          python manage.py migrate --noinput
+          nohup python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/django.log 2>&1 &
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8000/api/token/ || echo "000")
+            if echo "$code" | grep -qE "^(400|401|405)$"; then echo "Django ready (HTTP $code)"; break; fi
+            sleep 1
+          done
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8000/api/token/ || echo "000")
+          if ! echo "$code" | grep -qE "^(400|401|405)$"; then cat /tmp/django.log; exit 1; fi
       - name: Start React Vite App
         working-directory: web-app
         run: |
           npm install
           nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:5173 > /dev/null && break; sleep 1; done
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173 > /dev/null && break; sleep 1; done
       - name: Run 400 Load & SLA Tests (autocannon)
         working-directory: e2e-tests
         continue-on-error: true
@@ -245,19 +269,28 @@ jobs:
         with: { python-version: '3.12' }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - name: Start Django + MySQL
+      - name: Start Django + MySQL (TCP 127.0.0.1:3306)
         working-directory: backend
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq default-libmysqlclient-dev build-essential pkg-config
           pip install -q django djangorestframework djangorestframework-simplejwt mysqlclient pillow
-          python manage.py migrate --noinput || true
-          nohup python manage.py runserver 0.0.0.0:8000 > /tmp/django.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/api/token/ -X POST -H "Content-Type: application/json" -d '{}' -o /dev/null -w "%{http_code}" | grep -qE "400|401|405" && break; sleep 1; done
+          sed -i "s/'HOST': 'localhost'/'HOST': '127.0.0.1'/" skinaura/settings.py
+          python manage.py migrate --noinput
+          nohup python manage.py runserver 127.0.0.1:8000 --noreload > /tmp/django.log 2>&1 &
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8000/api/token/ || echo "000")
+            if echo "$code" | grep -qE "^(400|401|405)$"; then echo "Django ready (HTTP $code)"; break; fi
+            sleep 1
+          done
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8000/api/token/ || echo "000")
+          if ! echo "$code" | grep -qE "^(400|401|405)$"; then cat /tmp/django.log; exit 1; fi
       - name: Start React Vite App
         working-directory: web-app
         run: |
           npm install
           nohup npm run dev -- --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://localhost:5173 > /dev/null && break; sleep 1; done
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173 > /dev/null && break; sleep 1; done
       - name: Run Regression & API Contract Tests
         working-directory: e2e-tests
         continue-on-error: true

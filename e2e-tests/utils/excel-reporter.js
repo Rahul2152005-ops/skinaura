@@ -39,6 +39,7 @@ async function updateMasterExcelReport(reportsDir) {
   const reportFiles = fs
     .readdirSync(reportsDir)
     .filter((f) => f.endsWith('-report.json'))
+    .filter((f) => !(f.includes('-catalog-report.json') && fs.existsSync(path.join(reportsDir, 'appium-android-report.json'))))
     .sort();
 
   const suites = [];
