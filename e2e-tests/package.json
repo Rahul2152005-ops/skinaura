@@ -9,10 +9,12 @@
     "test:android:dry": "node appium/run-appium.js --list",
     "test:security": "node security/run-security.js",
     "test:load": "node load/run-load.js",
-    "test:all": "node selenium/run-selenium.js && node security/run-security.js && node load/run-load.js"
+    "report:excel": "node utils/excel-reporter.js",
+    "test:all": "node selenium/run-selenium.js && node security/run-security.js && node load/run-load.js && node utils/excel-reporter.js"
   },
   "dependencies": {
     "autocannon": "^8.0.0",
+    "exceljs": "^4.4.0",
     "selenium-webdriver": "^4.29.0",
     "webdriverio": "^9.12.0"
   }

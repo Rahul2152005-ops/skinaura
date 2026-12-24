@@ -28,9 +28,11 @@ npm run test:android:dry
 
 # Run Appium Android tests against a running Appium 2 server + emulator/device
 npm run test:android
+# Manually rebuild the auto-updated Master Excel Report
+npm run report:excel
 ```
 
-Reports are written to `e2e-tests/reports/` as both `.html` and `.json` files.
+Reports are written to `e2e-tests/reports/` as `.html`, `.json`, and the auto-updated **`SkinAura-Master-Test-Report.xlsx`** (containing `Summary`, `All Results`, and one tab per test suite).
 
 ## Download Artifacts from GitHub Actions
 

@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { updateMasterExcelReport } = require('./excel-reporter');
 
 function ensureDir(dirPath) {
   if (!fs.existsSync(dirPath)) {
@@ -89,7 +90,12 @@ function writeSuiteReport(suiteName, results, reportsDir, extraSummary = {}) {
   const htmlPath = path.join(reportsDir, `${suiteName}-report.html`);
   fs.writeFileSync(htmlPath, html, 'utf8');
 
-  return { summary, jsonPath, htmlPath };
+  const excelPath = path.join(reportsDir, 'SkinAura-Master-Test-Report.xlsx');
+  updateMasterExcelReport(reportsDir)
+    .then((p) => console.log(`[Excel] Master report updated: ${p}`))
+    .catch((err) => console.warn(`[Excel] Could not update master report: ${err.message}`));
+
+  return { summary, jsonPath, htmlPath, excelPath };
 }
 
 module.exports = { ensureDir, writeSuiteReport };

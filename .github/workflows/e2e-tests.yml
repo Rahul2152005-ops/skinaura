@@ -115,6 +115,11 @@ jobs:
         continue-on-error: true
         run: npm run test:load
 
+      - name: Update Master Excel Report (.xlsx)
+        if: always()
+        working-directory: e2e-tests
+        run: npm run report:excel
+
       - name: Copy server logs into reports
         if: always()
         run: |
@@ -179,6 +184,11 @@ jobs:
             sleep 8
             cd e2e-tests
             APPIUM_HOST=127.0.0.1 APPIUM_PORT=4723 npm run test:android
+
+      - name: Update Master Excel Report (.xlsx)
+        if: always()
+        working-directory: e2e-tests
+        run: npm run report:excel
 
       - name: Copy Appium log into reports
         if: always()
