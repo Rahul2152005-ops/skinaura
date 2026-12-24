@@ -9,6 +9,7 @@
     "test:android:dry": "node appium/run-appium.js --list",
     "test:security": "node security/run-security.js",
     "test:load": "node load/run-load.js",
+    "test:regression": "node regression/run-regression.js",
     "test:rerun-failed": "node utils/rerun-failed.js",
     "report:excel": "node utils/excel-reporter.js",
     "test:all": "node selenium/run-selenium.js && node security/run-security.js && node load/run-load.js && node utils/excel-reporter.js"
